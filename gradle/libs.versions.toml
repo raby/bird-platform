@@ -1,5 +1,5 @@
 [versions]
-kotlin = "2.1.0"
+kotlin = "2.4.20"
 spring-boot = "3.4.1"
 spring-dependency-management = "1.1.7"
 spring-modulith = "1.3.1"
