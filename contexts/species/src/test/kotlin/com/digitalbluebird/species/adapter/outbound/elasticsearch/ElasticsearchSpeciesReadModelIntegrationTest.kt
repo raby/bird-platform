@@ -13,6 +13,7 @@ import com.digitalbluebird.species.domain.CommonName
 import com.digitalbluebird.species.domain.ConservationStatus
 import com.digitalbluebird.species.domain.Species
 import com.digitalbluebird.species.domain.TaxonomicClassification
+import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import org.apache.http.HttpHost
 import org.elasticsearch.client.RestClient
 import org.junit.jupiter.api.AfterAll
@@ -44,7 +45,11 @@ class ElasticsearchSpeciesReadModelIntegrationTest {
         elasticsearch.start()
 
         restClient = RestClient.builder(HttpHost.create("http://${elasticsearch.httpHostAddress}")).build()
-        val transport = RestClientTransport(restClient, JacksonJsonpMapper())
+        // The Kotlin module lets Jackson build SpeciesDocument (a data class with no default
+        // constructor) when reading hits back. The app gets this from Spring Boot, whose auto-configured
+        // client maps JSON with the application's ObjectMapper; a bare JacksonJsonpMapper() has no
+        // Kotlin module, so get and search fail to decode.
+        val transport = RestClientTransport(restClient, JacksonJsonpMapper(jacksonObjectMapper()))
         client = ElasticsearchClient(transport)
         readModel = ElasticsearchSpeciesReadModel(client, indexName = "species-test")
 
