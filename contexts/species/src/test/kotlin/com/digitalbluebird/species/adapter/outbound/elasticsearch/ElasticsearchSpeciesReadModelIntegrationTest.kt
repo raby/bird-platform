@@ -6,7 +6,6 @@ import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import co.elastic.clients.elasticsearch.ElasticsearchClient
 import co.elastic.clients.json.jackson.JacksonJsonpMapper
-import co.elastic.clients.transport.rest_client.RestClientTransport
 import com.digitalbluebird.shared.domain.SpeciesId
 import com.digitalbluebird.species.adapter.outbound.taxonomy.StubTaxonomyGateway
 import com.digitalbluebird.species.domain.CommonName
@@ -14,8 +13,6 @@ import com.digitalbluebird.species.domain.ConservationStatus
 import com.digitalbluebird.species.domain.Species
 import com.digitalbluebird.species.domain.TaxonomicClassification
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
-import org.apache.http.HttpHost
-import org.elasticsearch.client.RestClient
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
@@ -29,14 +26,13 @@ import org.testcontainers.utility.DockerImageName
 class ElasticsearchSpeciesReadModelIntegrationTest {
 
     private val elasticsearch = ElasticsearchContainer(
-        DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:8.15.3"),
+        DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.0"),
     )
         .withEnv("xpack.security.enabled", "false")
         .withEnv("discovery.type", "single-node")
         .withEnv("ES_JAVA_OPTS", "-Xms512m -Xmx512m")
 
     private lateinit var client: ElasticsearchClient
-    private lateinit var restClient: RestClient
     private lateinit var readModel: ElasticsearchSpeciesReadModel
 
     @BeforeAll
@@ -44,13 +40,14 @@ class ElasticsearchSpeciesReadModelIntegrationTest {
         assumeTrue(DockerClientFactory.instance().isDockerAvailable, "Docker unavailable — skipping integration test")
         elasticsearch.start()
 
-        restClient = RestClient.builder(HttpHost.create("http://${elasticsearch.httpHostAddress}")).build()
         // The Kotlin module lets Jackson build SpeciesDocument (a data class with no default
         // constructor) when reading hits back. The app gets this from Spring Boot, whose auto-configured
-        // client maps JSON with the application's ObjectMapper; a bare JacksonJsonpMapper() has no
-        // Kotlin module, so get and search fail to decode.
-        val transport = RestClientTransport(restClient, JacksonJsonpMapper(jacksonObjectMapper()))
-        client = ElasticsearchClient(transport)
+        // client maps JSON with the application's mapper; a bare JacksonJsonpMapper() has no Kotlin
+        // module, so get and search fail to decode.
+        client = ElasticsearchClient.of { config ->
+            config.host("http://${elasticsearch.httpHostAddress}")
+                .jsonMapper(JacksonJsonpMapper(jacksonObjectMapper()))
+        }
         readModel = ElasticsearchSpeciesReadModel(client, indexName = "species-test")
 
         readModel.indexAll(StubTaxonomyGateway().fetchSpecies())
@@ -58,7 +55,7 @@ class ElasticsearchSpeciesReadModelIntegrationTest {
 
     @AfterAll
     fun tearDown() {
-        if (::restClient.isInitialized) restClient.close()
+        if (::client.isInitialized) client.close()
         if (elasticsearch.isRunning) elasticsearch.stop()
     }
 

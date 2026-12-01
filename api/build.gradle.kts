@@ -4,15 +4,18 @@ plugins {
 }
 
 dependencies {
-    implementation(libs.spring.boot.starter.web)
+    implementation(libs.spring.boot.starter.webmvc)
     implementation(libs.spring.boot.starter.actuator)
     implementation(libs.spring.boot.starter.jdbc)
     implementation(libs.spring.modulith.starter.core)
     implementation(libs.jackson.module.kotlin)
+    implementation(libs.spring.boot.jackson2) // the Jackson 2 ObjectMapper bean the contexts inject
+    implementation(libs.jackson3.module.kotlin) // Kotlin data classes over HTTP (Jackson 3)
+    // Boot 4 runs Flyway on startup only with its Flyway starter (flyway-core alone no longer does).
+    implementation(libs.spring.boot.starter.flyway)
     implementation(libs.arrow.core) // the permits saga branches on bookings' Either<BookingError, Booking>
 
     runtimeOnly(libs.postgresql)
-    runtimeOnly(libs.flyway.core)
     runtimeOnly(libs.flyway.database.postgresql)
 
     implementation(project(":shared:domain"))

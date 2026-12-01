@@ -3,10 +3,10 @@ plugins {
 }
 
 dependencies {
-    implementation(libs.spring.boot.starter.web)
+    implementation(libs.spring.boot.starter.webmvc)
     implementation(libs.arrow.core)
     implementation(libs.jackson.module.kotlin)
-    implementation(libs.elasticsearch.java)
+    implementation(libs.spring.boot.starter.elasticsearch)
     implementation(project(":shared:domain"))
     implementation(project(":shared:infra"))
 
