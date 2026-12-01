@@ -34,6 +34,47 @@ jobs:
           path: '**/build/reports/tests/'
           retention-days: 7
 
+  demo:
+    name: Demo (the Docker image starts and serves the API)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      # The only check that starts the real application: the tests build their pieces by hand, so a
+      # broken auto-configuration exclusion, Flyway not running on startup or a JSON mapping problem
+      # would pass them. This builds and runs the demo exactly as docker-compose.demo.yml does, and
+      # --wait blocks until the app container's HEALTHCHECK (actuator health) passes.
+      - name: Build and start the demo
+        run: docker compose -f docker-compose.demo.yml up --build --detach --wait --wait-timeout 300
+      - name: Smoke-test the running app
+        run: |
+          set -euo pipefail
+          base=http://localhost:8080
+          curl -fsS "$base/actuator/health" | jq -e '.status == "UP"'
+          curl -fsS "$base/" | grep -qi '<html'
+          curl -fsS "$base/api/species/search?q=robin" | jq -e 'map(.scientificName) | index("Erithacus rubecula") != null'
+          curl -fsS "$base/api/hides" | jq -e 'map(.name) | index("Kingfisher Hide") != null'
+          # A request body in (a Kotlin data class with Instants, read by Jackson 3), a booking out, and
+          # an outbox event written with the Jackson 2 ObjectMapper on the way.
+          booking=$(curl -fsS -X POST "$base/api/bookings" -H 'Content-Type: application/json' -d '{
+            "idempotencyKey": "ci-smoke-1",
+            "hideId": "10000000-0000-0000-0000-000000000001",
+            "observerId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+            "slotStart": "2030-06-01T06:00:00Z",
+            "slotEnd": "2030-06-01T08:00:00Z",
+            "partySize": 2
+          }')
+          echo "$booking" | jq -e '.status == "REQUESTED" and .version == 0 and .slotStart == "2030-06-01T06:00:00Z"'
+          id=$(echo "$booking" | jq -r '.id')
+          curl -fsS -X POST "$base/api/bookings/$id/confirm" -H 'Content-Type: application/json' -d '{"expectedVersion": 0}' \
+            | jq -e '.status == "CONFIRMED" and .version == 1'
+      - name: Show the app's log when something fails
+        if: failure()
+        run: docker compose -f docker-compose.demo.yml logs app
+      - name: Stop the demo
+        if: always()
+        run: docker compose -f docker-compose.demo.yml down --volumes
+
   ui:
     name: UI (lint, typecheck, test, build)
     runs-on: ubuntu-24.04
