@@ -50,6 +50,8 @@ spring-modulith-starter-test = { module = "org.springframework.modulith:spring-m
 jackson-module-kotlin = { module = "com.fasterxml.jackson.module:jackson-module-kotlin" }
 # Jackson 3, which Boot 4 uses for HTTP: registered automatically when on the classpath.
 jackson3-module-kotlin = { module = "tools.jackson.module:jackson-module-kotlin" }
+# Jackson 2's java.time support (Instant, LocalDate): no longer arrives with the Boot 4 web starter.
+jackson-datatype-jsr310 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jsr310" }
 
 # Testing
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }

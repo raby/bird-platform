@@ -39,6 +39,13 @@ subprojects {
         }
     }
 
+    // Without its own launcher on the test classpath, Gradle 8 runs the tests with the one it bundles,
+    // which doesn't match the JUnit 6 engine Spring Boot 4 brings ("OutputDirectoryCreator not
+    // available"). The BOM above sets its version, so launcher and engine always match.
+    dependencies {
+        "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
+    }
+
     tasks.withType<Test>().configureEach {
         useJUnitPlatform()
     }

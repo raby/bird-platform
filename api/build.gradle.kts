@@ -10,6 +10,7 @@ dependencies {
     implementation(libs.spring.modulith.starter.core)
     implementation(libs.jackson.module.kotlin)
     implementation(libs.spring.boot.jackson2) // the Jackson 2 ObjectMapper bean the contexts inject
+    implementation(libs.jackson.datatype.jsr310) // ...which writes Instants into outbox and event payloads
     implementation(libs.jackson3.module.kotlin) // Kotlin data classes over HTTP (Jackson 3)
     // Boot 4 runs Flyway on startup only with its Flyway starter (flyway-core alone no longer does).
     implementation(libs.spring.boot.starter.flyway)
