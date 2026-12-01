@@ -1,7 +1,7 @@
 # bird-platform UI
 
 A fine-grained single-page UI for the bird-platform REST API, **hand-built on
-[`@raby/ripple`](../../ripple)** — no framework, no VDOM. This is ripple's flagship real-world
+[`@raby/ripple`](https://github.com/raby/ripple)** — no framework, no VDOM. This is ripple's flagship real-world
 consumer: the app is rendered *by* the signals library, which is the most credible demo there is
 (and the reason ripple is dogfooded here before its `0.1.0` release).
 

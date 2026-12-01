@@ -1,15 +1,13 @@
 [versions]
-kotlin = "2.1.0"
-spring-boot = "3.4.1"
+kotlin = "2.4.20"
+spring-boot = "4.2.0"
 spring-dependency-management = "1.1.7"
-spring-modulith = "1.3.1"
+spring-modulith = "2.2.0"
 kotlinx-coroutines = "1.10.1"
 arrow = "2.0.0"
-jackson = "2.18.2"
 junit = "5.11.4"
 mockk = "1.13.14"
 assertk = "0.28.1"
-testcontainers = "1.20.4"
 archunit = "1.3.0"
 jooq = "3.19.15"
 
@@ -21,7 +19,12 @@ arrow-core = { module = "io.arrow-kt:arrow-core", version.ref = "arrow" }
 
 # Spring Boot
 spring-boot-starter = { module = "org.springframework.boot:spring-boot-starter" }
-spring-boot-starter-web = { module = "org.springframework.boot:spring-boot-starter-web" }
+spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
+spring-boot-starter-flyway = { module = "org.springframework.boot:spring-boot-starter-flyway" }
+spring-boot-starter-elasticsearch = { module = "org.springframework.boot:spring-boot-starter-elasticsearch" }
+# Boot 4 auto-configures Jackson 3; this stop-gap module keeps a Jackson 2 ObjectMapper bean for the
+# app's own code (outbox and event payloads) until that code moves to Jackson 3.
+spring-boot-jackson2 = { module = "org.springframework.boot:spring-boot-jackson2" }
 spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
 spring-boot-starter-validation = { module = "org.springframework.boot:spring-boot-starter-validation" }
 spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
@@ -43,17 +46,21 @@ spring-modulith-starter-jpa = { module = "org.springframework.modulith:spring-mo
 spring-modulith-starter-test = { module = "org.springframework.modulith:spring-modulith-starter-test", version.ref = "spring-modulith" }
 
 # Jackson
-jackson-module-kotlin = { module = "com.fasterxml.jackson.module:jackson-module-kotlin", version.ref = "jackson" }
+# Jackson 2, for the app's own ObjectMapper use; the version comes from the Spring Boot BOM.
+jackson-module-kotlin = { module = "com.fasterxml.jackson.module:jackson-module-kotlin" }
+# Jackson 3, which Boot 4 uses for HTTP: registered automatically when on the classpath.
+jackson3-module-kotlin = { module = "tools.jackson.module:jackson-module-kotlin" }
+# Jackson 2's java.time support (Instant, LocalDate): no longer arrives with the Boot 4 web starter.
+jackson-datatype-jsr310 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jsr310" }
 
 # Testing
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 assertk = { module = "com.willowtreeapps.assertk:assertk", version.ref = "assertk" }
-testcontainers-bom = { module = "org.testcontainers:testcontainers-bom", version.ref = "testcontainers" }
-testcontainers-junit-jupiter = { module = "org.testcontainers:junit-jupiter" }
-testcontainers-postgresql = { module = "org.testcontainers:postgresql" }
-testcontainers-elasticsearch = { module = "org.testcontainers:elasticsearch" }
+testcontainers-junit-jupiter = { module = "org.testcontainers:testcontainers-junit-jupiter" }
+testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
+testcontainers-elasticsearch = { module = "org.testcontainers:testcontainers-elasticsearch" }
 archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
 
 [plugins]

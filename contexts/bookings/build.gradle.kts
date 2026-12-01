@@ -3,7 +3,7 @@ plugins {
 }
 
 dependencies {
-    implementation(libs.spring.boot.starter.web)
+    implementation(libs.spring.boot.starter.webmvc)
     implementation(libs.spring.boot.starter.jdbc)
     implementation(libs.arrow.core)
     implementation(libs.jackson.module.kotlin)
@@ -13,6 +13,7 @@ dependencies {
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.assertk)
     testImplementation(libs.mockk)
+    testImplementation(libs.jackson.datatype.jsr310)
     testImplementation(libs.spring.modulith.starter.test)
     testImplementation(libs.testcontainers.junit.jupiter)
     testImplementation(libs.testcontainers.postgresql)

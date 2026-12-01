@@ -3,7 +3,7 @@ plugins {
 }
 
 dependencies {
-    implementation(libs.spring.boot.starter.web)
+    implementation(libs.spring.boot.starter.webmvc)
     implementation(libs.spring.boot.starter.jdbc)
     implementation(project(":shared:domain"))
     implementation(project(":shared:infra"))
