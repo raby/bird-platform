@@ -1,5 +1,7 @@
 # bird-platform
 
+[![CI](https://github.com/raby/bird-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/raby/bird-platform/actions/workflows/ci.yml)
+
 A birding platform built as a reference for backend design in Kotlin and Spring Boot: eleven bounded
 contexts, each a hexagon, each built around one pattern the domain actually calls for. Booking a bird
 hide is a concurrency problem; owning a survey plot for a season is an event-sourced history; syncing
