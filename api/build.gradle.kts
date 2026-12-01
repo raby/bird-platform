@@ -39,3 +39,8 @@ dependencies {
     testImplementation(libs.mockk)
     testImplementation(libs.assertk)
 }
+
+// A fixed name for the runnable jar, so the Dockerfile copies it without knowing the version.
+tasks.bootJar {
+    archiveFileName.set("bird-platform.jar")
+}

@@ -11,7 +11,7 @@ val springBootVersion = libs.versions.spring.boot.get()
 
 allprojects {
     group = "com.digitalbluebird"
-    version = "0.0.1-SNAPSHOT"
+    version = "0.1.0"
 }
 
 subprojects {

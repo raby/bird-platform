@@ -37,8 +37,8 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/* \
     && useradd -r -u 1001 -s /usr/sbin/nologin appuser
-# The bootJar is the only *-SNAPSHOT.jar (the plain library jar ends in -SNAPSHOT-plain.jar).
-COPY --from=build /src/api/build/libs/api-*-SNAPSHOT.jar app.jar
+# The runnable jar has a fixed name (tasks.bootJar in api/build.gradle.kts), whatever the version.
+COPY --from=build /src/api/build/libs/bird-platform.jar app.jar
 USER appuser
 EXPOSE 8080
 ENV SPRING_PROFILES_ACTIVE=demo
