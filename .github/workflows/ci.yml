@@ -23,8 +23,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       # Compiles every module and runs every test. The runner has Docker, so the Testcontainers
       # integration tests (Postgres, PostGIS, Elasticsearch) run here; on a machine without Docker
-      # they skip, which is why CI is where they are proven.
-      - run: ./gradlew build --no-daemon --stacktrace
+      # they skip, which is why CI is where they are proven. --continue runs every module's tests even
+      # after one fails, so a single run reports every failure.
+      - run: ./gradlew build --continue --no-daemon --stacktrace
       - name: Keep the test reports when something fails
         if: failure()
         uses: actions/upload-artifact@v4

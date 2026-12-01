@@ -29,7 +29,9 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
+import org.springframework.jdbc.datasource.DataSourceTransactionManager
 import org.springframework.jdbc.datasource.DriverManagerDataSource
+import org.springframework.transaction.support.TransactionTemplate
 import org.testcontainers.DockerClientFactory
 import org.testcontainers.containers.PostgreSQLContainer
 import java.time.Clock
@@ -56,6 +58,7 @@ class HideAvailabilityReadModelIntegrationTest {
     private lateinit var readModel: JdbcHideAvailabilityReadModel
     private lateinit var service: BookingService
     private lateinit var relay: OutboxRelay
+    private lateinit var tx: TransactionTemplate
 
     // Seeded by V301.
     private val kingfisher = HideId(UUID.fromString("10000000-0000-0000-0000-000000000001")) // capacity 6
@@ -80,6 +83,10 @@ class HideAvailabilityReadModelIntegrationTest {
 
         jdbc = JdbcTemplate(dataSource)
         val named = NamedParameterJdbcTemplate(dataSource)
+        // Service calls run in a transaction, as @Transactional does in the running app: request()
+        // inserts the idempotency key before the booking it references, and V302's deferred FK is
+        // checked at commit (see BookingServiceIntegrationTest).
+        tx = TransactionTemplate(DataSourceTransactionManager(dataSource))
         readModel = JdbcHideAvailabilityReadModel(named)
         service = BookingService(
             bookings = JdbcBookingRepository(named),
@@ -94,6 +101,9 @@ class HideAvailabilityReadModelIntegrationTest {
             clock = clock,
         )
     }
+
+    /** Run a service call in a transaction, as @Transactional would in the running app. */
+    private fun <T> inTx(block: () -> T): T = tx.execute { block() }!!
 
     @AfterAll
     fun tearDown() {
@@ -181,16 +191,16 @@ class HideAvailabilityReadModelIntegrationTest {
             slotEnd = fixedInstant.plusSeconds(7200),
             partySize = 3,
         )
-        val requested = service.request(command).getOrNull()!!
+        val requested = inTx { service.request(command) }.getOrNull()!!
         // Requested-but-unconfirmed contributes nothing, even after draining.
         relay.drainOnce(100)
         assertThat(readModel.availabilityFor(kingfisher, slot(3600, 7200))!!.occupied).isEqualTo(0)
 
-        service.confirm(requested.id, expectedVersion = 0L).getOrNull()!!
+        inTx { service.confirm(requested.id, expectedVersion = 0L) }.getOrNull()!!
         relay.drainOnce(100)
         assertThat(readModel.availabilityFor(kingfisher, slot(3600, 7200))!!.occupied).isEqualTo(3)
 
-        service.cancel(requested.id, expectedVersion = 1L).getOrNull()!!
+        inTx { service.cancel(requested.id, expectedVersion = 1L) }.getOrNull()!!
         relay.drainOnce(100)
         assertThat(readModel.availabilityFor(kingfisher, slot(3600, 7200))!!.occupied).isEqualTo(0)
 
