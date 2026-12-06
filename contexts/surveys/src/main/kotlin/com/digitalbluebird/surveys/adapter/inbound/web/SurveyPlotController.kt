@@ -55,7 +55,6 @@ class SurveyPlotController(
             is DomainError.Validation -> 400
             is DomainError.Conflict -> 409
             is DomainError.NotFound -> 404
-            else -> 500
         }
         return ResponseEntity.status(status).body(ErrorResponse(this::class.simpleName ?: "ERROR", message))
     }

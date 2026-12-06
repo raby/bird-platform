@@ -38,7 +38,6 @@ class ReserveController(
         val status = when (this) {
             is DomainError.Validation -> 400
             is DomainError.NotFound -> 404
-            else -> 500
         }
         return ResponseEntity.status(status).body(ErrorResponse(this::class.simpleName ?: "ERROR", message))
     }

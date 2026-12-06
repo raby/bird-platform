@@ -41,7 +41,6 @@ class SpeciesController(
             is DomainError.Validation -> 400
             is DomainError.NotFound -> 404
             is SpeciesError.TaxonomyImportFailed -> 502
-            else -> 500
         }
         return ResponseEntity.status(status).body(body)
     }
