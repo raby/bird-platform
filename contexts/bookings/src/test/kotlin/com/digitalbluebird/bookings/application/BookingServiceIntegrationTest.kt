@@ -3,6 +3,7 @@ package com.digitalbluebird.bookings.application
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isTrue
@@ -274,6 +275,8 @@ class BookingServiceIntegrationTest {
         val done = CountDownLatch(2)
         val successes = java.util.concurrent.atomic.AtomicInteger()
         val rejections = java.util.concurrent.atomic.AtomicInteger()
+        // Any other outcome (another Left, another exception) is recorded so a failure names it.
+        val unexpected = java.util.concurrent.ConcurrentLinkedQueue<String>()
 
         repeat(2) { i ->
             executor.submit {
@@ -282,18 +285,23 @@ class BookingServiceIntegrationTest {
                     // Same hide, same (overlapping) slot, distinct idempotency keys — so slot
                     // exclusivity, not idempotency, decides the winner. The loser is rejected either
                     // by the pre-check (Left HideSlotUnavailable) or, if both passed it before either
-                    // committed, by the V303 exclusion constraint (OverlappingSlotException); the test
-                    // accepts either, since both are the same 409 to a client.
+                    // committed, by the V303 exclusion constraint (OverlappingSlotException, whether
+                    // Postgres raises a 23P01 or breaks the two inserts' mutual wait as a deadlock).
+                    // The test accepts either, since both are the same 409 to a client.
                     runCatching {
                         inTx { service.request(command(key = "idem-slotrace-$i", startOffsetSec = 3600, endOffsetSec = 7200)) }
                     }.fold(
                         onSuccess = { either ->
                             either.fold(
-                                ifLeft = { if (it is BookingError.HideSlotUnavailable) rejections.incrementAndGet() },
+                                ifLeft = {
+                                    if (it is BookingError.HideSlotUnavailable) rejections.incrementAndGet() else unexpected.add("Left $it")
+                                },
                                 ifRight = { successes.incrementAndGet() },
                             )
                         },
-                        onFailure = { if (it is OverlappingSlotException) rejections.incrementAndGet() },
+                        onFailure = {
+                            if (it is OverlappingSlotException) rejections.incrementAndGet() else unexpected.add(it.toString())
+                        },
                     )
                 } finally {
                     done.countDown()
@@ -304,6 +312,7 @@ class BookingServiceIntegrationTest {
         assertThat(done.await(10, TimeUnit.SECONDS)).isTrue()
         executor.shutdown()
 
+        assertThat(unexpected.toList()).isEmpty()
         assertThat(successes.get()).isEqualTo(1)
         assertThat(rejections.get()).isEqualTo(1)
 

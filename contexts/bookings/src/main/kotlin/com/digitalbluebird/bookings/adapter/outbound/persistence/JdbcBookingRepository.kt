@@ -9,6 +9,7 @@ import com.digitalbluebird.bookings.domain.port.outbound.BookingRepository
 import com.digitalbluebird.shared.domain.InstantRange
 import com.digitalbluebird.shared.domain.ObserverId
 import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.dao.PessimisticLockingFailureException
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import java.sql.ResultSet
@@ -51,16 +52,27 @@ class JdbcBookingRepository(
             // a semantic signal; any other integrity violation is a real fault and propagates as-is.
             if (isSlotExclusionViolation(e)) throw OverlappingSlotException(booking.hideId, e)
             throw e
+        } catch (e: PessimisticLockingFailureException) {
+            // The same race can also end in a deadlock rather than a 23P01. Two transactions insert
+            // overlapping rows at once; each exclusion check finds the other's uncommitted row and
+            // waits for it, and Postgres aborts one of them (40P01). This INSERT can wait on another
+            // transaction only through that check (the id is a fresh UUID and the other indexes are
+            // not unique), so a deadlock here is the slot conflict too: report it as one, a 409 like
+            // the others rather than a 500. The survivor's check then passes and it commits.
+            if (hasSqlState(e, DEADLOCK_DETECTED_SQLSTATE)) throw OverlappingSlotException(booking.hideId, e)
+            throw e
         }
         return booking
     }
 
     // Postgres raises SQLSTATE 23P01 (exclusion_violation) for the slot constraint. Walk the cause
     // chain rather than matching on the message text, so detection is driver- and locale-independent.
-    private fun isSlotExclusionViolation(error: Throwable): Boolean {
+    private fun isSlotExclusionViolation(error: Throwable): Boolean = hasSqlState(error, EXCLUSION_VIOLATION_SQLSTATE)
+
+    private fun hasSqlState(error: Throwable, sqlState: String): Boolean {
         var cause: Throwable? = error
         while (cause != null) {
-            if (cause is SQLException && cause.sqlState == EXCLUSION_VIOLATION_SQLSTATE) return true
+            if (cause is SQLException && cause.sqlState == sqlState) return true
             cause = cause.cause
         }
         return false
@@ -139,5 +151,6 @@ class JdbcBookingRepository(
 
     private companion object {
         const val EXCLUSION_VIOLATION_SQLSTATE = "23P01"
+        const val DEADLOCK_DETECTED_SQLSTATE = "40P01"
     }
 }
