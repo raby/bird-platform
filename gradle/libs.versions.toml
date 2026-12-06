@@ -24,7 +24,6 @@ spring-boot-starter-flyway = { module = "org.springframework.boot:spring-boot-st
 spring-boot-starter-elasticsearch = { module = "org.springframework.boot:spring-boot-starter-elasticsearch" }
 # Boot 4 auto-configures Jackson 3; this stop-gap module keeps a Jackson 2 ObjectMapper bean for the
 # app's own code (outbox and event payloads) until that code moves to Jackson 3.
-spring-boot-jackson2 = { module = "org.springframework.boot:spring-boot-jackson2" }
 spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
 spring-boot-starter-validation = { module = "org.springframework.boot:spring-boot-starter-validation" }
 spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
@@ -51,7 +50,6 @@ jackson-module-kotlin = { module = "com.fasterxml.jackson.module:jackson-module-
 # Jackson 3, which Boot 4 uses for HTTP: registered automatically when on the classpath.
 jackson3-module-kotlin = { module = "tools.jackson.module:jackson-module-kotlin" }
 # Jackson 2's java.time support (Instant, LocalDate): no longer arrives with the Boot 4 web starter.
-jackson-datatype-jsr310 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jsr310" }
 
 # Testing
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }

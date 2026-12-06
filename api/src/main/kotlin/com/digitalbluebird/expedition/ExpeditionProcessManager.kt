@@ -4,7 +4,7 @@ import com.digitalbluebird.bookings.domain.event.BookingCancelledEvent
 import com.digitalbluebird.expeditions.domain.port.inbound.HandleBookingCancelledUseCase
 import com.digitalbluebird.shared.infra.outbox.OutboxEntry
 import com.digitalbluebird.shared.infra.outbox.OutboxHandler
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 
 /**
  * Drives the async half of the expedition process manager. As an [OutboxHandler] it runs in the shared

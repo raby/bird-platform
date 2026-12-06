@@ -9,10 +9,9 @@ import com.digitalbluebird.observations.adapter.outbound.persistence.JdbcSightin
 import com.digitalbluebird.observations.domain.event.SightingCreatedEvent
 import com.digitalbluebird.observations.domain.port.inbound.RecordSightingCommand
 import com.digitalbluebird.shared.infra.outbox.JdbcOutboxRepository
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.SerializationFeature
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.kotlinModule
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.kotlinModule
 import org.flywaydb.core.Flyway
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -40,10 +39,7 @@ class SightingServiceOutboxIntegrationTest {
 
     private val fixedInstant: Instant = Instant.parse("2026-04-18T12:00:00Z")
     private val clock: Clock = Clock.fixed(fixedInstant, ZoneOffset.UTC)
-    private val objectMapper: ObjectMapper = ObjectMapper()
-        .registerModule(kotlinModule())
-        .registerModule(JavaTimeModule())
-        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+    private val objectMapper: ObjectMapper = JsonMapper.builder().addModule(kotlinModule()).build()
 
     private lateinit var service: SightingService
     private lateinit var jdbc: JdbcTemplate

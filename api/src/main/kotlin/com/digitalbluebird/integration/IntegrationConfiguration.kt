@@ -2,7 +2,7 @@ package com.digitalbluebird.integration
 
 import com.digitalbluebird.integrations.ebird.domain.port.inbound.SyncSightingUseCase
 import com.digitalbluebird.shared.infra.outbox.OutboxHandler
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 

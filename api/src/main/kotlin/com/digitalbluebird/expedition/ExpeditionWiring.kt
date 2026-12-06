@@ -7,7 +7,7 @@ import com.digitalbluebird.bookings.domain.port.inbound.RequestBookingUseCase
 import com.digitalbluebird.expeditions.domain.port.inbound.HandleBookingCancelledUseCase
 import com.digitalbluebird.expeditions.domain.port.outbound.HideBookingGateway
 import com.digitalbluebird.shared.infra.outbox.OutboxHandler
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 

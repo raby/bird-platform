@@ -13,10 +13,9 @@ import com.digitalbluebird.bookings.domain.port.outbound.HideAvailabilityReadMod
 import com.digitalbluebird.shared.domain.InstantRange
 import com.digitalbluebird.shared.domain.ObserverId
 import com.digitalbluebird.shared.infra.outbox.OutboxEntry
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.SerializationFeature
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.kotlinModule
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.kotlinModule
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
@@ -29,10 +28,7 @@ import java.util.UUID
 
 class HideAvailabilityProjectorTest {
 
-    private val objectMapper: ObjectMapper = ObjectMapper()
-        .registerModule(kotlinModule())
-        .registerModule(JavaTimeModule())
-        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+    private val objectMapper: ObjectMapper = JsonMapper.builder().addModule(kotlinModule()).build()
     private val readModel: HideAvailabilityReadModel = mockk(relaxed = true)
     private val projector = HideAvailabilityProjector(readModel, objectMapper)
 

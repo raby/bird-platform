@@ -5,7 +5,7 @@ import com.digitalbluebird.surveys.domain.event.PlotClaimed
 import com.digitalbluebird.surveys.domain.event.PlotReleased
 import com.digitalbluebird.surveys.domain.event.SurveyPlotEvent
 import com.digitalbluebird.surveys.domain.port.outbound.SurveyPlotEventStore
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate

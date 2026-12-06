@@ -11,10 +11,9 @@ import com.digitalbluebird.observations.domain.port.inbound.RecordSightingComman
 import com.digitalbluebird.observations.domain.port.outbound.SightingRepository
 import com.digitalbluebird.shared.infra.outbox.OutboxEntry
 import com.digitalbluebird.shared.infra.outbox.OutboxRepository
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.SerializationFeature
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.kotlinModule
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.kotlinModule
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -31,10 +30,7 @@ class SightingServiceTest {
     private val clock: Clock = Clock.fixed(fixedInstant, ZoneOffset.UTC)
     private val sightings: SightingRepository = mockk(relaxed = true)
     private val outbox: OutboxRepository = mockk(relaxed = true)
-    private val objectMapper: ObjectMapper = ObjectMapper()
-        .registerModule(kotlinModule())
-        .registerModule(JavaTimeModule())
-        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+    private val objectMapper: ObjectMapper = JsonMapper.builder().addModule(kotlinModule()).build()
     private val service = SightingService(sightings, outbox, clock, objectMapper)
 
     private val validObserver = UUID.fromString("00000000-0000-0000-0000-000000000001").toString()

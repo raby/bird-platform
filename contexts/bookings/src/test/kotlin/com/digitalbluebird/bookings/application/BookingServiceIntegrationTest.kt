@@ -16,10 +16,9 @@ import com.digitalbluebird.bookings.domain.event.BookingConfirmedEvent
 import com.digitalbluebird.bookings.domain.event.BookingRequestedEvent
 import com.digitalbluebird.bookings.domain.port.inbound.RequestBookingCommand
 import com.digitalbluebird.shared.infra.outbox.JdbcOutboxRepository
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.SerializationFeature
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.kotlinModule
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.kotlinModule
 import org.flywaydb.core.Flyway
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -52,10 +51,7 @@ class BookingServiceIntegrationTest {
 
     private val fixedInstant: Instant = Instant.parse("2026-05-01T09:00:00Z")
     private val clock: Clock = Clock.fixed(fixedInstant, ZoneOffset.UTC)
-    private val objectMapper: ObjectMapper = ObjectMapper()
-        .registerModule(kotlinModule())
-        .registerModule(JavaTimeModule())
-        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+    private val objectMapper: ObjectMapper = JsonMapper.builder().addModule(kotlinModule()).build()
 
     private lateinit var service: BookingService
     private lateinit var jdbc: JdbcTemplate

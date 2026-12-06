@@ -4,7 +4,8 @@ import com.digitalbluebird.bookings.config.BookingsConfiguration
 import com.digitalbluebird.permits.config.PermitsConfiguration
 import com.digitalbluebird.shared.infra.SharedInfraConfiguration
 import com.digitalbluebird.shared.infra.outbox.OutboxHandler
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.json.JsonMapper
 import io.mockk.mockk
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -23,7 +24,7 @@ class SagaWiringTest {
 
     private val runner = ApplicationContextRunner()
         .withBean(DataSource::class.java, Supplier { mockk<DataSource>(relaxed = true) })
-        .withBean(ObjectMapper::class.java, Supplier { ObjectMapper() })
+        .withBean(ObjectMapper::class.java, Supplier { JsonMapper.builder().build() })
         .withUserConfiguration(
             SharedInfraConfiguration::class.java,
             BookingsConfiguration::class.java,

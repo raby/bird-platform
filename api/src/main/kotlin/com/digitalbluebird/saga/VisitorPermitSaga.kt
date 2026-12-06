@@ -9,7 +9,7 @@ import com.digitalbluebird.permits.domain.PermitDecision
 import com.digitalbluebird.permits.domain.port.inbound.IssueVisitorPermitUseCase
 import com.digitalbluebird.shared.infra.outbox.OutboxEntry
 import com.digitalbluebird.shared.infra.outbox.OutboxHandler
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import java.time.ZoneOffset
 import java.util.UUID
 

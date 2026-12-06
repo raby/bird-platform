@@ -6,7 +6,7 @@ import com.digitalbluebird.notifications.domain.port.inbound.NotificationRequest
 import com.digitalbluebird.notifications.domain.port.inbound.NotifyUseCase
 import com.digitalbluebird.shared.infra.outbox.OutboxEntry
 import com.digitalbluebird.shared.infra.outbox.OutboxHandler
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 
 /**
  * Turns booking lifecycle events into notifications. It runs as an [OutboxHandler] in the shared
