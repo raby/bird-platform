@@ -20,10 +20,9 @@ import com.digitalbluebird.shared.domain.InstantRange
 import com.digitalbluebird.shared.domain.ObserverId
 import com.digitalbluebird.shared.infra.outbox.OutboxEntry
 import com.digitalbluebird.shared.infra.outbox.OutboxRepository
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.SerializationFeature
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.kotlinModule
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.kotlinModule
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -41,10 +40,7 @@ class BookingServiceTest {
     private val bookings: BookingRepository = mockk(relaxed = true)
     private val idempotencyKeys: IdempotencyKeysRepository = mockk(relaxed = true)
     private val outbox: OutboxRepository = mockk(relaxed = true)
-    private val objectMapper: ObjectMapper = ObjectMapper()
-        .registerModule(kotlinModule())
-        .registerModule(JavaTimeModule())
-        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+    private val objectMapper: ObjectMapper = JsonMapper.builder().addModule(kotlinModule()).build()
     private val service = BookingService(bookings, idempotencyKeys, outbox, clock, objectMapper)
 
     private val hideId = UUID.fromString("11111111-1111-1111-1111-111111111111")

@@ -6,10 +6,9 @@ import com.digitalbluebird.integrations.ebird.domain.port.inbound.SyncSightingCo
 import com.digitalbluebird.integrations.ebird.domain.port.inbound.SyncSightingUseCase
 import com.digitalbluebird.observations.domain.event.SightingCreatedEvent
 import com.digitalbluebird.shared.infra.outbox.OutboxEntry
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.SerializationFeature
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.kotlinModule
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.kotlinModule
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -20,10 +19,7 @@ import java.util.UUID
 
 class EbirdSightingSyncTest {
 
-    private val objectMapper: ObjectMapper = ObjectMapper()
-        .registerModule(kotlinModule())
-        .registerModule(JavaTimeModule())
-        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+    private val objectMapper: ObjectMapper = JsonMapper.builder().addModule(kotlinModule()).build()
     private val sync = mockk<SyncSightingUseCase>(relaxed = true)
     private val handler = EbirdSightingSync(sync, objectMapper)
 

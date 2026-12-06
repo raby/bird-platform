@@ -7,10 +7,9 @@ import com.digitalbluebird.bookings.domain.event.BookingConfirmedEvent
 import com.digitalbluebird.notifications.domain.port.inbound.NotificationRequest
 import com.digitalbluebird.notifications.domain.port.inbound.NotifyUseCase
 import com.digitalbluebird.shared.infra.outbox.OutboxEntry
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.SerializationFeature
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.kotlinModule
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.kotlinModule
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -21,10 +20,7 @@ import java.util.UUID
 
 class BookingNotifierTest {
 
-    private val objectMapper: ObjectMapper = ObjectMapper()
-        .registerModule(kotlinModule())
-        .registerModule(JavaTimeModule())
-        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+    private val objectMapper: ObjectMapper = JsonMapper.builder().addModule(kotlinModule()).build()
     private val notify = mockk<NotifyUseCase>(relaxed = true)
     private val notifier = BookingNotifier(notify, objectMapper)
 

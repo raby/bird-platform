@@ -15,10 +15,9 @@ import com.digitalbluebird.permits.domain.port.inbound.IssueVisitorPermitUseCase
 import com.digitalbluebird.shared.domain.InstantRange
 import com.digitalbluebird.shared.domain.ObserverId
 import com.digitalbluebird.shared.infra.outbox.OutboxEntry
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.SerializationFeature
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.kotlinModule
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.kotlinModule
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -32,10 +31,7 @@ class VisitorPermitSagaTest {
     private val issueVisitorPermit: IssueVisitorPermitUseCase = mockk()
     private val findBooking: FindBookingUseCase = mockk()
     private val cancelBooking: CancelBookingUseCase = mockk(relaxed = true)
-    private val objectMapper: ObjectMapper = ObjectMapper()
-        .registerModule(kotlinModule())
-        .registerModule(JavaTimeModule())
-        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+    private val objectMapper: ObjectMapper = JsonMapper.builder().addModule(kotlinModule()).build()
     private val saga = VisitorPermitSaga(issueVisitorPermit, findBooking, cancelBooking, objectMapper)
 
     private val bookingId = UUID.fromString("33333333-3333-3333-3333-333333333333")

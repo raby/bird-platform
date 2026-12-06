@@ -17,7 +17,7 @@ import com.digitalbluebird.shared.domain.ObserverId
 import com.digitalbluebird.shared.domain.SpeciesId
 import com.digitalbluebird.shared.infra.outbox.OutboxEntry
 import com.digitalbluebird.shared.infra.outbox.OutboxRepository
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 import java.util.UUID

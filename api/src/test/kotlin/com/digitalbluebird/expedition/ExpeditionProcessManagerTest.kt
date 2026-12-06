@@ -3,10 +3,9 @@ package com.digitalbluebird.expedition
 import com.digitalbluebird.bookings.domain.event.BookingCancelledEvent
 import com.digitalbluebird.expeditions.domain.port.inbound.HandleBookingCancelledUseCase
 import com.digitalbluebird.shared.infra.outbox.OutboxEntry
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.SerializationFeature
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.kotlinModule
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.kotlinModule
 import io.mockk.mockk
 import io.mockk.verify
 import org.junit.jupiter.api.Test
@@ -15,10 +14,7 @@ import java.util.UUID
 
 class ExpeditionProcessManagerTest {
 
-    private val objectMapper: ObjectMapper = ObjectMapper()
-        .registerModule(kotlinModule())
-        .registerModule(JavaTimeModule())
-        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+    private val objectMapper: ObjectMapper = JsonMapper.builder().addModule(kotlinModule()).build()
     private val handle = mockk<HandleBookingCancelledUseCase>(relaxed = true)
     private val processManager = ExpeditionProcessManager(handle, objectMapper)
 

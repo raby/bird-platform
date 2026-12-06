@@ -9,10 +9,9 @@ import assertk.assertions.isTrue
 import com.digitalbluebird.surveys.domain.SurveyPlotId
 import com.digitalbluebird.surveys.domain.event.PlotClaimed
 import com.digitalbluebird.surveys.domain.event.PlotReleased
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.SerializationFeature
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.kotlinModule
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.kotlinModule
 import org.flywaydb.core.Flyway
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -38,10 +37,7 @@ class JdbcSurveyPlotEventStoreIntegrationTest {
 
     private lateinit var store: JdbcSurveyPlotEventStore
     private lateinit var jdbc: JdbcTemplate
-    private val objectMapper: ObjectMapper = ObjectMapper()
-        .registerModule(kotlinModule())
-        .registerModule(JavaTimeModule())
-        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+    private val objectMapper: ObjectMapper = JsonMapper.builder().addModule(kotlinModule()).build()
 
     private val plotId = SurveyPlotId(UUID.fromString("a0000000-0000-0000-0000-000000000001"))
     private val observer = UUID.randomUUID().toString()

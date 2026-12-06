@@ -3,6 +3,7 @@ package com.digitalbluebird.bookings.application
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isTrue
@@ -15,10 +16,9 @@ import com.digitalbluebird.bookings.domain.event.BookingConfirmedEvent
 import com.digitalbluebird.bookings.domain.event.BookingRequestedEvent
 import com.digitalbluebird.bookings.domain.port.inbound.RequestBookingCommand
 import com.digitalbluebird.shared.infra.outbox.JdbcOutboxRepository
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.SerializationFeature
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.kotlinModule
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.kotlinModule
 import org.flywaydb.core.Flyway
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -51,10 +51,7 @@ class BookingServiceIntegrationTest {
 
     private val fixedInstant: Instant = Instant.parse("2026-05-01T09:00:00Z")
     private val clock: Clock = Clock.fixed(fixedInstant, ZoneOffset.UTC)
-    private val objectMapper: ObjectMapper = ObjectMapper()
-        .registerModule(kotlinModule())
-        .registerModule(JavaTimeModule())
-        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+    private val objectMapper: ObjectMapper = JsonMapper.builder().addModule(kotlinModule()).build()
 
     private lateinit var service: BookingService
     private lateinit var jdbc: JdbcTemplate
@@ -274,6 +271,8 @@ class BookingServiceIntegrationTest {
         val done = CountDownLatch(2)
         val successes = java.util.concurrent.atomic.AtomicInteger()
         val rejections = java.util.concurrent.atomic.AtomicInteger()
+        // Any other outcome (another Left, another exception) is recorded so a failure names it.
+        val unexpected = java.util.concurrent.ConcurrentLinkedQueue<String>()
 
         repeat(2) { i ->
             executor.submit {
@@ -282,18 +281,23 @@ class BookingServiceIntegrationTest {
                     // Same hide, same (overlapping) slot, distinct idempotency keys — so slot
                     // exclusivity, not idempotency, decides the winner. The loser is rejected either
                     // by the pre-check (Left HideSlotUnavailable) or, if both passed it before either
-                    // committed, by the V303 exclusion constraint (OverlappingSlotException); the test
-                    // accepts either, since both are the same 409 to a client.
+                    // committed, by the V303 exclusion constraint (OverlappingSlotException, whether
+                    // Postgres raises a 23P01 or breaks the two inserts' mutual wait as a deadlock).
+                    // The test accepts either, since both are the same 409 to a client.
                     runCatching {
                         inTx { service.request(command(key = "idem-slotrace-$i", startOffsetSec = 3600, endOffsetSec = 7200)) }
                     }.fold(
                         onSuccess = { either ->
                             either.fold(
-                                ifLeft = { if (it is BookingError.HideSlotUnavailable) rejections.incrementAndGet() },
+                                ifLeft = {
+                                    if (it is BookingError.HideSlotUnavailable) rejections.incrementAndGet() else unexpected.add("Left $it")
+                                },
                                 ifRight = { successes.incrementAndGet() },
                             )
                         },
-                        onFailure = { if (it is OverlappingSlotException) rejections.incrementAndGet() },
+                        onFailure = {
+                            if (it is OverlappingSlotException) rejections.incrementAndGet() else unexpected.add(it.toString())
+                        },
                     )
                 } finally {
                     done.countDown()
@@ -304,6 +308,7 @@ class BookingServiceIntegrationTest {
         assertThat(done.await(10, TimeUnit.SECONDS)).isTrue()
         executor.shutdown()
 
+        assertThat(unexpected.toList()).isEmpty()
         assertThat(successes.get()).isEqualTo(1)
         assertThat(rejections.get()).isEqualTo(1)
 

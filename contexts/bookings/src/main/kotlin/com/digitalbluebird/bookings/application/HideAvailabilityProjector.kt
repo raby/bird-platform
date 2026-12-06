@@ -11,7 +11,7 @@ import com.digitalbluebird.shared.domain.InstantRange
 import com.digitalbluebird.shared.domain.ObserverId
 import com.digitalbluebird.shared.infra.outbox.OutboxEntry
 import com.digitalbluebird.shared.infra.outbox.OutboxHandler
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import java.util.UUID
 
 /**

@@ -13,7 +13,8 @@ import com.digitalbluebird.observations.config.ObservationsConfiguration
 import com.digitalbluebird.observations.domain.port.inbound.FindSightingUseCase
 import com.digitalbluebird.observations.domain.port.inbound.RecordSightingUseCase
 import com.digitalbluebird.shared.infra.SharedInfraConfiguration
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.json.JsonMapper
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
@@ -44,7 +45,7 @@ class WiringTest {
 
     private val runner = ApplicationContextRunner()
         .withBean(DataSource::class.java, Supplier { mock(DataSource::class.java) })
-        .withBean(ObjectMapper::class.java, Supplier { ObjectMapper() })
+        .withBean(ObjectMapper::class.java, Supplier { JsonMapper.builder().build() })
         .withUserConfiguration(
             SharedInfraConfiguration::class.java,
             IdentityConfiguration::class.java,

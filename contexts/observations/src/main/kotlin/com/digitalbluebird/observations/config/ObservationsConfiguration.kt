@@ -4,7 +4,7 @@ import com.digitalbluebird.observations.adapter.outbound.persistence.JdbcSightin
 import com.digitalbluebird.observations.application.SightingService
 import com.digitalbluebird.observations.domain.port.outbound.SightingRepository
 import com.digitalbluebird.shared.infra.outbox.OutboxRepository
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate

@@ -5,7 +5,7 @@ import com.digitalbluebird.integrations.ebird.domain.port.inbound.SyncSightingUs
 import com.digitalbluebird.observations.domain.event.SightingCreatedEvent
 import com.digitalbluebird.shared.infra.outbox.OutboxEntry
 import com.digitalbluebird.shared.infra.outbox.OutboxHandler
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 
 /**
  * Bridges a recorded sighting to the eBird integration. As an [OutboxHandler] it runs in the shared
