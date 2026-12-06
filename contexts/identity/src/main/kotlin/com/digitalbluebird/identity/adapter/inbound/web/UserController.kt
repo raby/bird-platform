@@ -56,7 +56,6 @@ class UserController(
             is DomainError.Conflict -> 409
             is DomainError.NotFound -> 404
             is DomainError.Unauthorized -> 401
-            else -> 500
         }
         return ResponseEntity.status(status).body(body)
     }
