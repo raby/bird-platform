@@ -1,11 +1,15 @@
 // A tiny reactive DOM binding built entirely on @raby/ripple. Not a framework: each helper is
-// just an `effect` (or a plain listener) that writes to the DOM when a signal it reads changes.
-// No VDOM, no diff engine — the Solid model, kept small and legible. This lives in the UI for now;
-// if it stays this clean it can be extracted to a `@raby/ripple-dom` companion later.
+// just an `effect` that writes to the DOM when a signal it reads changes. No VDOM, no diff engine —
+// the Solid model, kept small and legible. This lives in the UI for now; if it stays this clean it
+// can be extracted to a `@raby/ripple-dom` companion later.
+//
+// Every helper is an effect (an event listener is one too: it reads nothing, and its cleanup
+// removes the listener), so a view wraps its bindings in ripple's `scope()` and one disposer tears
+// them all down; nothing has to be collected by hand. Each helper still returns its own disposer.
 //
 // ripple effects run their initial pass synchronously, so the first render is immediate; later
 // updates are microtask-batched (multiple writes in a tick coalesce into one DOM update).
-import { effect, untrack, type Disposer } from '@raby/ripple'
+import { effect, scope, untrack, type Disposer } from '@raby/ripple'
 
 /** A reactive read: a zero-arg function that reads one or more signals. */
 export type Accessor<T> = () => T
@@ -44,15 +48,18 @@ export function classes(el: Element, map: Record<string, Accessor<boolean>>): Di
   return () => disposers.forEach((d) => d())
 }
 
-/** Wire a DOM event to a handler (which typically writes a signal). Returns a disposer. */
+/** Wire a DOM event to a handler (which typically writes a signal). An effect that reads nothing,
+ *  so it runs once and is owned like any other binding; its cleanup removes the listener. */
 export function on<K extends keyof HTMLElementEventMap>(
   el: HTMLElement,
   event: K,
   handler: (e: HTMLElementEventMap[K]) => void,
   options?: AddEventListenerOptions,
 ): Disposer {
-  el.addEventListener(event, handler as EventListener, options)
-  return () => el.removeEventListener(event, handler as EventListener, options)
+  return effect(() => {
+    el.addEventListener(event, handler as EventListener, options)
+    return () => el.removeEventListener(event, handler as EventListener, options)
+  })
 }
 
 /** Conditionally keep `node` in the DOM. When the accessor is false the node is detached; when
@@ -89,50 +96,53 @@ export function list<T>(parent: Node, items: Accessor<readonly T[]>, options: Li
   parent.appendChild(end)
   let current = new Map<string | number, Node>()
 
-  const dispose = effect(() => {
-    const next = items()
-    untrack(() => {
-      const nextMap = new Map<string | number, Node>()
-      const ordered: Node[] = []
-      for (const item of next) {
-        const k = key(item)
-        const node = current.get(k) ?? render(item)
-        nextMap.set(k, node)
-        ordered.push(node)
-      }
-      // Drop rows whose key is gone.
-      for (const [k, node] of current) {
-        if (!nextMap.has(k)) (node as ChildNode).remove()
-      }
-      // Place rows in order, moving only those out of position (walk back from the end anchor).
-      let ref: Node = end
-      for (let i = ordered.length - 1; i >= 0; i--) {
-        const node = ordered[i]!
-        if (node.nextSibling !== ref) parent.insertBefore(node, ref)
-        ref = node
-      }
-      current = nextMap
+  // An outer effect that reads nothing owns the rendering effect (created in its run) and removes the
+  // rows on dispose, so the whole list is one owned binding: ripple disposes the inner effect first,
+  // then runs this cleanup.
+  return effect(() => {
+    effect(() => {
+      const next = items()
+      untrack(() => {
+        const nextMap = new Map<string | number, Node>()
+        const ordered: Node[] = []
+        for (const item of next) {
+          const k = key(item)
+          const node = current.get(k) ?? render(item)
+          nextMap.set(k, node)
+          ordered.push(node)
+        }
+        // Drop rows whose key is gone.
+        for (const [k, node] of current) {
+          if (!nextMap.has(k)) (node as ChildNode).remove()
+        }
+        // Place rows in order, moving only those out of position (walk back from the end anchor).
+        let ref: Node = end
+        for (let i = ordered.length - 1; i >= 0; i--) {
+          const node = ordered[i]!
+          if (node.nextSibling !== ref) parent.insertBefore(node, ref)
+          ref = node
+        }
+        current = nextMap
+      })
     })
+    return () => {
+      for (const node of current.values()) (node as ChildNode).remove()
+      end.remove()
+      current = new Map()
+    }
   })
-
-  return () => {
-    dispose()
-    for (const node of current.values()) (node as ChildNode).remove()
-    end.remove()
-    current = new Map()
-  }
 }
 
-/** Collects disposers for a view and tears them down (in reverse) — ripple has no owner tree, so
- *  the binding owns its own lifecycle. `add` each binding; call `dispose` to unmount the view. */
-export function scope(): { add: (d: Disposer) => void; dispose: Disposer } {
-  const disposers: Disposer[] = []
-  return {
-    add: (d: Disposer) => {
-      disposers.push(d)
-    },
-    dispose: () => {
-      while (disposers.length > 0) disposers.pop()!()
-    },
+/** Build a view inside a ripple `scope()`, so every binding (and resource) it creates is owned, and
+ *  return one disposer that stops them all and removes the node `build` returns. Idempotent. */
+export function mountView(build: () => ChildNode): Disposer {
+  let node: ChildNode | undefined
+  const stop = scope(() => {
+    node = build()
+  })
+  return () => {
+    stop()
+    node?.remove()
+    node = undefined
   }
 }

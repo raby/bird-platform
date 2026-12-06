@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as api from '../src/api'
 import { mountBookingFlow } from '../src/booking'
 import { __resetMockBookings } from '../src/mock'
 
@@ -38,6 +39,28 @@ describe('booking flow (dogfooding ripple end to end)', () => {
     const hideOptions = Array.from(root.querySelectorAll('#hide option'))
     expect(hideOptions.length).toBe(4)
     expect(q('.availability')?.textContent).toContain('6 of 6 seats free')
+  })
+
+  it('changing the slot refetches availability and aborts the superseded lookup', async () => {
+    await settle()
+    const signals: AbortSignal[] = []
+    const real = api.getAvailability
+    const spy = vi.spyOn(api, 'getAvailability').mockImplementation((hideId, from, to, abort) => {
+      if (abort) signals.push(abort)
+      return real(hideId, from, to, abort)
+    })
+    const slot = q<HTMLSelectElement>('#slot')!
+    slot.value = '1'
+    slot.dispatchEvent(new Event('change'))
+    await Promise.resolve()
+    slot.value = '2'
+    slot.dispatchEvent(new Event('change'))
+    await settle()
+    expect(signals).toHaveLength(2)
+    expect(signals[0]?.aborted).toBe(true)
+    expect(signals[1]?.aborted).toBe(false)
+    expect(q('.availability')?.textContent).toContain('seats free')
+    spy.mockRestore()
   })
 
   it('requests a booking and renders the versioned card', async () => {

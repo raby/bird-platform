@@ -95,6 +95,24 @@ describe('species search (dogfooding ripple end to end)', () => {
     expect(statusText()).toBe('1 result')
   })
 
+  it('teardown aborts a search in flight, and its late answer touches nothing', async () => {
+    const signals: AbortSignal[] = []
+    const real = api.searchSpecies
+    const spy = vi.spyOn(api, 'searchSpecies').mockImplementation((q, limit, abort) => {
+      if (abort) signals.push(abort)
+      return real(q, limit, abort)
+    })
+    type('robin')
+    await flush()
+    await vi.advanceTimersByTimeAsync(250) // debounce fires: the request is in flight
+    expect(signals).toHaveLength(1)
+    dispose()
+    expect(signals[0]?.aborted).toBe(true)
+    await vi.advanceTimersByTimeAsync(200) // the matcher answers after teardown
+    expect(root.querySelector('.app')).toBeNull()
+    spy.mockRestore()
+  })
+
   it('tears down cleanly', () => {
     dispose()
     expect(root.querySelector('.app')).toBeNull()

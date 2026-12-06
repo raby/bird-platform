@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { signal } from '@raby/ripple'
-import { attr, classes, list, on, scope, show, text } from '../src/dom'
+import { attr, classes, list, mountView, on, show, text } from '../src/dom'
 
 // ripple flushes effect re-runs on a microtask, so a write is observed in the DOM after one tick.
 const tick = (): Promise<void> => Promise.resolve()
@@ -134,13 +134,46 @@ describe('ripple-dom binding', () => {
     expect(ul.querySelectorAll('li')).toHaveLength(0)
   })
 
-  it('scope disposes in reverse order (LIFO)', () => {
-    const order: number[] = []
-    const s = scope()
-    s.add(() => order.push(1))
-    s.add(() => order.push(2))
-    s.add(() => order.push(3))
-    s.dispose()
-    expect(order).toEqual([3, 2, 1])
+  it('mountView owns every binding it builds: one disposer stops them all and removes the view', async () => {
+    const name = signal('robin')
+    const clicks: string[] = []
+    const items = signal([1, 2])
+    const root = document.createElement('div')
+    const dispose = mountView(() => {
+      const label = document.createElement('span')
+      const button = document.createElement('button')
+      const ul = document.createElement('ul')
+      const main = document.createElement('main')
+      main.append(label, button, ul)
+      root.append(main)
+      text(label, name)
+      on(button, 'click', () => clicks.push(name()))
+      list<number>(ul, items, { key: (n) => n, render: (n) => Object.assign(document.createElement('li'), { textContent: String(n) }) })
+      return main
+    })
+    const button = root.querySelector('button')!
+    button.click()
+    expect(clicks).toEqual(['robin'])
+    expect(root.querySelectorAll('li')).toHaveLength(2)
+
+    dispose()
+    expect(root.querySelector('main')).toBeNull()
+    button.click() // the listener went with the scope
+    name('swift')
+    items([1, 2, 3])
+    await tick()
+    expect(clicks).toEqual(['robin'])
+    expect(root.textContent).toBe('')
+    dispose() // idempotent
+  })
+
+  it('on is an owned effect: its disposer removes the listener', () => {
+    const button = document.createElement('button')
+    let n = 0
+    const stop = on(button, 'click', () => n++)
+    button.click()
+    stop()
+    button.click()
+    expect(n).toBe(1)
   })
 })
