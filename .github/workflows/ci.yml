@@ -28,8 +28,9 @@ jobs:
       # Compiles every module and runs every test. The runner has Docker, so the Testcontainers
       # integration tests (Postgres, PostGIS, Elasticsearch) run here; on a machine without Docker
       # they skip, which is why CI is where they are proven. --continue runs every module's tests even
-      # after one fails, so a single run reports every failure.
-      - run: ./gradlew build --continue --no-daemon --stacktrace
+      # after one fails, so a single run reports every failure. A failure on a download rate limit
+      # (HTTP 429), and only that, is retried: see the script.
+      - run: .github/scripts/retry-on-rate-limit.sh ./gradlew build --continue --no-daemon --stacktrace
       - name: Keep the test reports when something fails
         if: failure()
         uses: actions/upload-artifact@v7
@@ -47,9 +48,11 @@ jobs:
       # The only check that starts the real application: the tests build their pieces by hand, so a
       # broken auto-configuration exclusion, Flyway not running on startup or a JSON mapping problem
       # would pass them. This builds and runs the demo exactly as docker-compose.demo.yml does, and
-      # --wait blocks until the app container's HEALTHCHECK (actuator health) passes.
+      # --wait blocks until the app container's HEALTHCHECK (actuator health) passes. The image build
+      # downloads every dependency from scratch, so this is the step a download rate limit (HTTP 429)
+      # hits most; only that failure is retried.
       - name: Build and start the demo
-        run: docker compose -f docker-compose.demo.yml up --build --detach --wait --wait-timeout 300
+        run: .github/scripts/retry-on-rate-limit.sh docker compose -f docker-compose.demo.yml up --build --detach --wait --wait-timeout 300
       - name: Smoke-test the running app
         run: |
           set -euo pipefail
@@ -59,7 +62,7 @@ jobs:
           curl -fsS "$base/api/species/search?q=robin" | jq -e 'map(.scientificName) | index("Erithacus rubecula") != null'
           curl -fsS "$base/api/hides" | jq -e 'map(.name) | index("Kingfisher Hide") != null'
           # A request body in (a Kotlin data class with Instants, read by Jackson 3), a booking out, and
-          # an outbox event written with the Jackson 2 ObjectMapper on the way.
+          # an outbox event written by the app's ObjectMapper (Jackson 3 since 0.2.0) on the way.
           booking=$(curl -fsS -X POST "$base/api/bookings" -H 'Content-Type: application/json' -d '{
             "idempotencyKey": "ci-smoke-1",
             "hideId": "10000000-0000-0000-0000-000000000001",
